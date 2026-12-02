@@ -9,7 +9,7 @@ def heuristic(current, goal):
     x1, y1 = locations[current]
     x2, y2 = locations[goal]
 
-    return math.sqrt((x2 - x1)**2 + (y2 - y1)**2)
+    return 0.8 * math.sqrt((x2 - x1)**2 + (y2 - y1)**2)
 
 
 # Calculate the cost of a walking path

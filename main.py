@@ -5,63 +5,124 @@ from map_data import locations, paths
 from astar import astar, route_stats
 
 
-# Create the main window
+# Color palette
+BG = "#FFF0F5"
+WHITE = "#FFFAFD"
+PINK = "#FCE0EC"
+ROSE = "#D45D94"
+BERRY = "#934363"
+LAVENDER = "#F0E7FA"
+PURPLE = "#9273BD"
+BORDER = "#E8B5CB"
+MUTED = "#A56B83"
+
+
+# Main window
 root = tk.Tk()
-root.title("UMBC Safety Priority Navigation")
+root.title("SafeSteps | AI Safety Priority Navigation")
 root.geometry("850x800")
-root.configure(bg="#f5f5f5")
+root.configure(bg=BG)
 
 
-# Title
+# Dropdown styling
+style = ttk.Style()
+style.theme_use("clam")
+
+style.configure(
+    "TCombobox",
+    fieldbackground=WHITE,
+    background=PINK,
+    foreground=BERRY,
+    arrowcolor=BERRY,
+    bordercolor=BORDER,
+    padding=7
+)
+
+style.map(
+    "TCombobox",
+    fieldbackground=[("readonly", WHITE)],
+    foreground=[("readonly", BERRY)]
+)
+
+
+# Header
 tk.Label(
     root,
-    text="UMBC Safety Priority Navigation",
-    font=("Arial", 22, "bold"),
-    bg="#f5f5f5"
-).pack(pady=10)
+    text="♡",
+    font=("Segoe UI", 20),
+    fg=ROSE,
+    bg=BG
+).pack(pady=(8, 0))
 
 tk.Label(
     root,
-    text="A* Search Walking Route Comparison",
-    font=("Arial", 12),
-    bg="#f5f5f5"
+    text="SafeSteps",
+    font=("Georgia", 32, "bold"),
+    fg=BERRY,
+    bg=BG
 ).pack()
 
+tk.Label(
+    root,
+    text="AI Safety Priority Navigation",
+    font=("Segoe UI", 12),
+    fg=MUTED,
+    bg=BG
+).pack(pady=(0, 12))
 
-# Starting location and destination
-controls = tk.Frame(root, bg="#f5f5f5")
-controls.pack(pady=15)
+
+# Location selection
+controls = tk.Frame(root, bg=BG)
+controls.pack(pady=5)
 
 start_var = tk.StringVar(value="ITE")
 goal_var = tk.StringVar(value="Residence Halls")
 
-tk.Label(controls, text="Starting Location:").grid(
-    row=0, column=0, padx=10
-)
+tk.Label(
+    controls,
+    text="Starting Location",
+    font=("Segoe UI", 11, "bold"),
+    fg=BERRY,
+    bg=BG
+).grid(row=0, column=0, sticky="w", padx=12)
+
+tk.Label(
+    controls,
+    text="Destination",
+    font=("Segoe UI", 11, "bold"),
+    fg=BERRY,
+    bg=BG
+).grid(row=0, column=1, sticky="w", padx=12)
 
 ttk.Combobox(
     controls,
     textvariable=start_var,
     values=list(locations.keys()),
     state="readonly",
-    width=20
-).grid(row=1, column=0, padx=10)
-
-tk.Label(controls, text="Destination:").grid(
-    row=0, column=1, padx=10
-)
+    font=("Segoe UI", 11),
+    width=25
+).grid(row=1, column=0, padx=12, pady=5)
 
 ttk.Combobox(
     controls,
     textvariable=goal_var,
     values=list(locations.keys()),
     state="readonly",
-    width=20
-).grid(row=1, column=1, padx=10)
+    font=("Segoe UI", 11),
+    width=25
+).grid(row=1, column=1, padx=12, pady=5)
 
 
 # Safety weight slider
 safety_weight = tk.DoubleVar(value=0.1)
+
+tk.Label(
+    root,
+    text="Safety Weight",
+    font=("Segoe UI", 11, "bold"),
+    fg=BERRY,
+    bg=BG
+).pack(pady=(8, 0))
 
 tk.Scale(
     root,
@@ -70,31 +131,43 @@ tk.Scale(
     resolution=0.01,
     orient="horizontal",
     variable=safety_weight,
-    label="Safety Weight",
-    length=350,
-    bg="#f5f5f5"
+    length=450,
+    bg=BG,
+    fg=BERRY,
+    troughcolor=BORDER,
+    activebackground=ROSE,
+    highlightthickness=0,
+    bd=0,
+    font=("Segoe UI", 10)
 ).pack()
 
+slider_labels = tk.Frame(root, bg=BG, width=460)
+slider_labels.pack()
 
-# Map canvas
-canvas = tk.Canvas(
-    root,
-    width=650,
-    height=340,
-    bg="white"
-)
-canvas.pack(pady=10)
+tk.Label(
+    slider_labels,
+    text="Distance priority",
+    fg=MUTED,
+    bg=BG
+).pack(side="left", padx=65)
+
+tk.Label(
+    slider_labels,
+    text="Safety priority",
+    fg=MUTED,
+    bg=BG
+).pack(side="right", padx=65)
 
 
-# Convert map coordinates into screen coordinates
+# Convert map coordinates to screen coordinates
 def screen_position(location):
 
     x, y = locations[location]
 
-    return 125 + x * 1000, 290 - y * 600
+    return 125 + x * 1000, 265 - y * 550
 
 
-# Draw a route on the map
+# Draw highlighted routes
 def draw_route(path, color, width, dash=None):
 
     if not path:
@@ -109,7 +182,8 @@ def draw_route(path, color, width, dash=None):
             x1, y1, x2, y2,
             fill=color,
             width=width,
-            dash=dash
+            dash=dash,
+            capstyle="round"
         )
 
 
@@ -118,7 +192,7 @@ def draw_map(shortest=None, recommended=None):
 
     canvas.delete("all")
 
-    # Draw all available walking paths
+    # Draw available walking paths
     for start, end, distance, safety in paths:
 
         x1, y1 = screen_position(start)
@@ -126,15 +200,15 @@ def draw_map(shortest=None, recommended=None):
 
         canvas.create_line(
             x1, y1, x2, y2,
-            fill="gray",
-            width=2
+            fill="#E9D7E0",
+            width=3
         )
 
-    # Highlight the recommended route
-    draw_route(recommended, "green", 7)
+    # Draw recommended route in pink
+    draw_route(recommended, ROSE, 8)
 
-    # Highlight the shortest route
-    draw_route(shortest, "orange", 3, (6, 4))
+    # Draw shortest route in lavender
+    draw_route(shortest, PURPLE, 4, (6, 5))
 
     # Draw campus locations
     for location in locations:
@@ -142,30 +216,29 @@ def draw_map(shortest=None, recommended=None):
         x, y = screen_position(location)
 
         canvas.create_oval(
-            x - 8, y - 8,
-            x + 8, y + 8,
-            fill="#333333"
+            x - 10, y - 10,
+            x + 10, y + 10,
+            fill=PINK,
+            outline=ROSE,
+            width=2
+        )
+
+        canvas.create_oval(
+            x - 3, y - 3,
+            x + 3, y + 3,
+            fill=BERRY,
+            outline=BERRY
         )
 
         canvas.create_text(
-            x, y - 18,
+            x, y - 21,
             text=location,
-            font=("Arial", 10, "bold")
+            font=("Segoe UI", 10, "bold"),
+            fill=BERRY
         )
 
 
-# Route results
-results = tk.Label(
-    root,
-    text="Select locations and click Find Routes.",
-    font=("Arial", 11),
-    bg="#f5f5f5",
-    justify="left",
-    wraplength=800
-)
-
-
-# Find and compare both routes
+# Find and compare routes
 def find_routes():
 
     start = start_var.get()
@@ -173,89 +246,219 @@ def find_routes():
     weight = safety_weight.get()
 
     if start == goal:
-        results.config(
+
+        message.config(
             text="Please select two different locations."
         )
+
+        shortest_result.config(text="--")
+        safety_result.config(text="--")
+
         draw_map()
         return
 
-    # Find the shortest route
     shortest, shortest_cost = astar(start, goal, 0)
 
-    # Find the safety-prioritized route
     recommended, recommended_cost = astar(
         start, goal, weight
     )
 
     if not shortest or not recommended:
-        results.config(text="No available route.")
+
+        message.config(text="No available route.")
+        shortest_result.config(text="--")
+        safety_result.config(text="--")
+
         draw_map()
         return
 
-    # Compare both routes using the same safety weight
     short_stats = route_stats(shortest, weight)
     safe_stats = route_stats(recommended, weight)
 
     draw_map(shortest, recommended)
 
-    results.config(
+    shortest_result.config(
         text=(
-            "SHORTEST ROUTE\n"
+            f"{short_stats['distance']:.2f} miles\n\n"
             + " -> ".join(shortest)
-            + f"\nDistance: {short_stats['distance']} miles"
-            + f" | Safety: {short_stats['safety']}/10"
-            + f" | Combined Cost: {short_stats['cost']}"
-            + "\n\nSAFETY-PRIORITIZED ROUTE\n"
-            + " -> ".join(recommended)
-            + f"\nDistance: {safe_stats['distance']} miles"
-            + f" | Safety: {safe_stats['safety']}/10"
-            + f" | Combined Cost: {safe_stats['cost']}"
+            + f"\n\nSafety: {short_stats['safety']}/10"
+            + f"\nCombined Cost: {short_stats['cost']}"
         )
+    )
+
+    safety_result.config(
+        text=(
+            f"{safe_stats['distance']:.2f} miles\n\n"
+            + " -> ".join(recommended)
+            + f"\n\nSafety: {safe_stats['safety']}/10"
+            + f"\nCombined Cost: {safe_stats['cost']}"
+        )
+    )
+
+    message.config(
+        text=f"Routes calculated | Safety weight: {weight:.2f}"
     )
 
 
 # Find Routes button
 tk.Button(
     root,
-    text="Find Routes",
+    text="♡  Find Routes",
     command=find_routes,
-    bg="#ffcc33",
-    font=("Arial", 12, "bold"),
-    width=20
-).pack(pady=5)
+    font=("Segoe UI", 13, "bold"),
+    bg=ROSE,
+    fg="white",
+    activebackground=BERRY,
+    activeforeground="white",
+    cursor="hand2",
+    relief="flat",
+    width=35,
+    pady=7
+).pack(pady=12)
+
+
+# Map canvas
+canvas = tk.Canvas(
+    root,
+    width=650,
+    height=295,
+    bg=WHITE,
+    highlightbackground=BORDER,
+    highlightthickness=1
+)
+
+canvas.pack()
 
 
 # Map legend
-legend = tk.Frame(root, bg="#f5f5f5")
-legend.pack(pady=5)
+legend = tk.Frame(root, bg=BG)
+legend.pack(pady=6)
 
 tk.Label(
     legend,
-    text="--- Shortest Route",
-    fg="darkorange",
-    bg="#f5f5f5"
-).pack(side="left", padx=10)
+    text="━ Safety-Prioritized Route",
+    fg=ROSE,
+    bg=BG,
+    font=("Segoe UI", 10, "bold")
+).pack(side="left", padx=15)
 
 tk.Label(
     legend,
-    text="--- Safety-Prioritized Route",
-    fg="green",
-    bg="#f5f5f5"
-).pack(side="left", padx=10)
+    text="┄ Shortest Route",
+    fg=PURPLE,
+    bg=BG,
+    font=("Segoe UI", 10, "bold")
+).pack(side="left", padx=15)
 
-results.pack(pady=10)
+
+# Results section
+results_frame = tk.Frame(root, bg=BG)
+results_frame.pack(pady=5)
+
+
+# Shortest route card
+shortest_card = tk.Frame(
+    results_frame,
+    bg=LAVENDER,
+    padx=15,
+    pady=10
+)
+
+shortest_card.grid(
+    row=0, column=0,
+    padx=8,
+    sticky="nsew"
+)
+
+tk.Label(
+    shortest_card,
+    text="Shortest Route",
+    font=("Segoe UI", 13, "bold"),
+    fg=PURPLE,
+    bg=LAVENDER
+).pack()
+
+shortest_result = tk.Label(
+    shortest_card,
+    text="--",
+    font=("Segoe UI", 10),
+    fg="#76569C",
+    bg=LAVENDER,
+    width=37,
+    wraplength=300,
+    justify="center"
+)
+
+shortest_result.pack(pady=5)
+
+
+# Safety-prioritized route card
+safety_card = tk.Frame(
+    results_frame,
+    bg=PINK,
+    padx=15,
+    pady=10
+)
+
+safety_card.grid(
+    row=0, column=1,
+    padx=8,
+    sticky="nsew"
+)
+
+tk.Label(
+    safety_card,
+    text="♡ Safety-Prioritized Route",
+    font=("Segoe UI", 13, "bold"),
+    fg=BERRY,
+    bg=PINK
+).pack()
+
+safety_result = tk.Label(
+    safety_card,
+    text="--",
+    font=("Segoe UI", 10),
+    fg=BERRY,
+    bg=PINK,
+    width=37,
+    wraplength=300,
+    justify="center"
+)
+
+safety_result.pack(pady=5)
+
+
+# Status message
+message = tk.Label(
+    root,
+    text="Select locations and click Find Routes.",
+    font=("Segoe UI", 10),
+    fg=MUTED,
+    bg=BG
+)
+
+message.pack(pady=5)
+
+
+# Disclaimer
+tk.Label(
+    root,
+    text="Simulated UMBC campus data | A* Search",
+    font=("Segoe UI", 9),
+    fg=MUTED,
+    bg=BG
+).pack()
 
 tk.Label(
     root,
-    text="Simulated campus data. Not intended for real navigation.",
-    font=("Arial", 9),
-    fg="gray",
-    bg="#f5f5f5"
-).pack(pady=5)
+    text="Not intended for real-world navigation.",
+    font=("Segoe UI", 9),
+    fg=MUTED,
+    bg=BG
+).pack(pady=(0, 8))
 
 
-# Display the initial map
+# Display initial map
 draw_map()
 
-# Keep the window running
 root.mainloop()
