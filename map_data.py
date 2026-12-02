@@ -1,39 +1,38 @@
 
-# Coordinates of each location in miles
+# Coordinates of campus locations in miles
 locations = {
-    "Library": (0, 0),
-    "Main Walk": (0.2, 0.3),
-    "Alley": (0.2, 0),
-    "Side Street": (0.2, -0.2),
-    "Apartment": (0.4, 0)
+    "Library": (0.2, 0.4),
+    "Commons": (0, 0.3),
+    "ITE": (0.4, 0.3),
+    "Academic Row": (0.2, 0.2),
+    "UC": (0, 0.1),
+    "True Grit's": (0.4, 0.1),
+    "Residence Halls": (0.2, 0)
 }
 
-# Each path contains a destination, distance, and safety score
-graph = {
-    "Library": [
-        ("Main Walk", 0.4, 8),
-        ("Alley", 0.25, 1),
-        ("Side Street", 0.3, 5)
-    ],
+# Each path contains:
+# starting location, destination, distance, safety score
+paths = [
+    ("Library", "Commons", 0.25, 9),
+    ("Library", "ITE", 0.25, 5),
+    ("Commons", "Academic Row", 0.2, 8),
+    ("ITE", "Academic Row", 0.2, 3),
+    ("Commons", "UC", 0.25, 9),
+    ("ITE", "True Grit's", 0.25, 2),
+    ("Academic Row", "UC", 0.2, 8),
+    ("Academic Row", "True Grit's", 0.2, 6),
+    ("UC", "Residence Halls", 0.25, 9),
+    ("True Grit's", "Residence Halls", 0.25, 5),
+    ("UC", "True Grit's", 0.4, 6)
+]
 
-    "Main Walk": [
-        ("Library", 0.4, 8),
-        ("Apartment", 0.4, 8)
-    ],
+# Create an empty graph
+graph = {}
 
-    "Alley": [
-        ("Library", 0.25, 1),
-        ("Apartment", 0.25, 1)
-    ],
+for location in locations:
+    graph[location] = []
 
-    "Side Street": [
-        ("Library", 0.3, 5),
-        ("Apartment", 0.3, 5)
-    ],
-
-    "Apartment": [
-        ("Main Walk", 0.4, 8),
-        ("Alley", 0.25, 1),
-        ("Side Street", 0.3, 5)
-    ]
-}
+# Add paths in both directions
+for start, end, distance, safety in paths:
+    graph[start].append((end, distance, safety))
+    graph[end].append((start, distance, safety))
